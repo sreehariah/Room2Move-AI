@@ -8,16 +8,18 @@ __pycache__/
 
 # Distribution / packaging
 .Python
-build/
+# Scope Python build-artefact dirs to the repo root so they don't match
+# source dirs like web/lib or web/build.
+/build/
 develop-eggs/
-dist/
+/dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
-sdist/
+/sdist/
 var/
 wheels/
 share/python-wheels/
