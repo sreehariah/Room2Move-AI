@@ -5,22 +5,20 @@
 # Then open http://localhost:3000 (frontend) — it calls the API at
 # http://localhost:8000. The API's Swagger UI is at http://localhost:8000/docs.
 #
-# Note: the `api` image installs torch + ultralytics, so the first build is
-# large (a few GB) and downloads YOLO weights on first request. The frontend
-# alone works in demo mode without the API.
+# The `api` image uses the slim ONNX backend (Dockerfile.onnx): ~400 MB, no
+# torch, bundled yolov8n.onnx — the same image deployed to free hosts. The
+# frontend alone works in demo mode without the API.
 
 services:
   api:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.onnx
     image: room2move-api
     ports:
       - "8000:8000"
     environment:
       ROOM2MOVE_CORS_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
-      ROOM2MOVE_WEIGHTS: "yolov8n.pt"
-    # Persist downloaded weights between runs.
-    volumes:
-      - yolo-weights:/tmp/Ultralytics
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
@@ -38,6 +36,3 @@ services:
       - "3000:3000"
     depends_on:
       - api
-
-volumes:
-  yolo-weights:

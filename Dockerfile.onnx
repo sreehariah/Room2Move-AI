@@ -1,0 +1,24 @@
+# Slim, torch-free serving image for the API (ONNX Runtime backend).
+# ~400 MB and low RAM, so it fits free 512 MB hosts (Koyeb, Render, Fly).
+# Build:  docker build -f Dockerfile.onnx -t room2move-api-onnx .
+FROM python:3.11-slim
+
+# OpenCV headless still needs these shared libs at runtime.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libglib2.0-0 libgl1 \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV ROOM2MOVE_BACKEND=onnx \
+    ROOM2MOVE_WEIGHTS=/app/models/yolov8n.onnx
+
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY src ./src
+COPY configs ./configs
+COPY models ./models
+
+RUN pip install --no-cache-dir ".[api,onnx]"
+
+EXPOSE 8000
+# Honour a platform-injected $PORT (Koyeb, Render, …), default 8000 locally.
+CMD ["sh", "-c", "uvicorn room2move.api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

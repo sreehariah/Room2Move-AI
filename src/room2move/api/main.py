@@ -5,7 +5,8 @@ provided through a dependency (``get_pipeline``) so tests can inject a stub
 via ``app.dependency_overrides`` without loading torch or model weights.
 
 Configuration via environment variables:
-  ROOM2MOVE_WEIGHTS   path to YOLO weights (default: yolov8n.pt)
+  ROOM2MOVE_BACKEND   detector backend: onnx | torch (default: torch)
+  ROOM2MOVE_WEIGHTS   path to weights (.onnx for onnx, .pt for torch)
   ROOM2MOVE_CONF      detector confidence threshold (default: 0.25)
   ROOM2MOVE_STRATEGY  volume strategy: catalog | scaled (default: catalog)
 """
@@ -20,7 +21,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from room2move.api.schemas import InventoryOut
-from room2move.detection.model import Detector
+from room2move.detection import build_detector
 from room2move.pipeline import InventoryPipeline
 from room2move.volume.estimate import VolumeModel
 
@@ -47,10 +48,7 @@ _MAX_BYTES = 25 * 1024 * 1024  # 25 MB upload guard
 @lru_cache(maxsize=1)
 def get_pipeline() -> InventoryPipeline:
     """Build the real pipeline once. Overridden in tests."""
-    detector = Detector(
-        weights=os.getenv("ROOM2MOVE_WEIGHTS", "yolov8n.pt"),
-        conf=float(os.getenv("ROOM2MOVE_CONF", "0.25")),
-    )
+    detector = build_detector(conf=float(os.getenv("ROOM2MOVE_CONF", "0.25")))
     volume_model = VolumeModel(strategy=os.getenv("ROOM2MOVE_STRATEGY", "catalog"))
     return InventoryPipeline(detector=detector, volume_model=volume_model)
 

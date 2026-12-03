@@ -22,6 +22,10 @@ detection = [
     "ultralytics>=8.1",
     "torch>=2.1",
 ]
+# Torch-free inference backend for small serving images / free hosts.
+onnx = [
+    "onnxruntime>=1.17",
+]
 api = [
     "fastapi>=0.110",
     "uvicorn[standard]>=0.29",
@@ -32,6 +36,7 @@ dev = [
     "httpx>=0.27",            # FastAPI TestClient
     "fastapi>=0.110",
     "python-multipart>=0.0.9",
+    "onnxruntime>=1.17",      # smoke-test the ONNX backend end-to-end
 ]
 full = [
     "room2move[detection]",

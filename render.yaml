@@ -1,0 +1,13 @@
+# Render Blueprint for the Room2Move API (slim ONNX image).
+# Deploy: render.com → New → Blueprint → pick this repo.
+# The frontend is hosted separately (GitHub Pages / Vercel), not here.
+services:
+  - type: web
+    name: room2move-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.onnx
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ROOM2MOVE_CORS_ORIGINS
+        value: https://sreehariah.com

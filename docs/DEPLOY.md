@@ -157,6 +157,40 @@ the Space on every commit (Hugging Face documents the
 `git push` + `HF_TOKEN` secret pattern), or develop in the Space repo
 directly. A Space is just git.
 
+### C. API on a free 512 MB host — ONNX image (Render / Koyeb / Fly)
+
+The API ships a **torch-free ONNX image** ([`Dockerfile.onnx`](../Dockerfile.onnx),
+~400 MB, bundled `models/yolov8n.onnx`, ~300–400 MB RAM) that fits a free
+512 MB instance. The same image works on Render, Koyeb or Fly.
+
+**Render (recommended — free, no credit card):**
+
+1. Push the repo to GitHub (the model is committed under `models/`).
+2. On [render.com](https://render.com) → **New → Web Service** → connect the
+   repo.
+3. **Runtime: Docker**, **Dockerfile Path: `Dockerfile.onnx`**.
+4. **Instance Type: Free.** Render detects the port from `$PORT`
+   automatically (the image honours it).
+5. Environment variable: `ROOM2MOVE_CORS_ORIGINS = https://sreehariah.com`.
+6. Create. You get a URL like `https://<name>.onrender.com`.
+
+> Free Render services sleep after ~15 min idle; the first request then wakes
+> it (a few seconds — the ONNX image loads fast). Fine for a demo.
+
+Then point the frontend at it — GitHub repo → Settings → Secrets and
+variables → Actions → **Variables**:
+
+```
+NEXT_PUBLIC_API_BASE = https://<name>.onrender.com
+```
+
+and re-run the **Pages** workflow.
+
+> **Koyeb** works the same way (Create Service → GitHub → Dockerfile path
+> `Dockerfile.onnx` → Free nano → port 8000), but Koyeb is mid-acquisition by
+> Mistral and its free tier/dashboard are in flux — prefer Render for now.
+> `docker compose up` also uses this image locally.
+
 ### Other hosts (trade-offs)
 
 - **Render** — clean GitHub integration and a `render.yaml` blueprint, but the
