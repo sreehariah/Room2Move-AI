@@ -2,13 +2,32 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict
 
 import yaml
 
-_DEFAULT_PATH = Path(__file__).resolve().parents[3] / "configs" / "furniture_catalog.yaml"
+
+def _default_catalog_path() -> Path:
+    """Locate furniture_catalog.yaml for dev (editable) and installed layouts.
+
+    Order: ROOM2MOVE_CATALOG env, repo-relative (editable install), then the
+    working dir's configs/ (set by the Docker image's WORKDIR). Falls back to
+    the repo-relative path so a missing-file error is clear.
+    """
+    env = os.getenv("ROOM2MOVE_CATALOG")
+    if env:
+        return Path(env)
+    candidates = [
+        Path(__file__).resolve().parents[3] / "configs" / "furniture_catalog.yaml",
+        Path.cwd() / "configs" / "furniture_catalog.yaml",
+    ]
+    for c in candidates:
+        if c.exists():
+            return c
+    return candidates[0]
 
 
 @dataclass(frozen=True)
@@ -32,7 +51,7 @@ class FurnitureCatalog:
 
     @classmethod
     def load(cls, path: str | Path | None = None) -> "FurnitureCatalog":
-        path = Path(path) if path else _DEFAULT_PATH
+        path = Path(path) if path else _default_catalog_path()
         with open(path, "r", encoding="utf-8") as fh:
             raw = yaml.safe_load(fh)
 

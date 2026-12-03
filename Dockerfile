@@ -10,7 +10,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Write YOLO weights/config to a world-writable dir so the image also runs on
 # hosts that use a non-root user (e.g. Hugging Face Spaces).
 ENV HOME=/tmp \
-    YOLO_CONFIG_DIR=/tmp/Ultralytics
+    YOLO_CONFIG_DIR=/tmp/Ultralytics \
+    ROOM2MOVE_CATALOG=/app/configs/furniture_catalog.yaml
 
 WORKDIR /app
 COPY pyproject.toml README.md ./

@@ -20,7 +20,19 @@ import numpy as np
 from room2move.detection.coco import COCO_CLASSES
 from room2move.types import Detection
 
-_DEFAULT_ONNX = Path(__file__).resolve().parents[3] / "models" / "yolov8n.onnx"
+def _default_onnx_path() -> Path:
+    """Locate yolov8n.onnx for dev (editable) and installed/container layouts."""
+    candidates = [
+        Path(__file__).resolve().parents[3] / "models" / "yolov8n.onnx",
+        Path.cwd() / "models" / "yolov8n.onnx",
+    ]
+    for c in candidates:
+        if c.exists():
+            return c
+    return candidates[0]
+
+
+_DEFAULT_ONNX = _default_onnx_path()
 
 
 class OnnxDetector:

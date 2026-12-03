@@ -41,9 +41,13 @@ docker compose up --build
 - Frontend → http://localhost:3000
 - API docs → http://localhost:8000/docs
 
-The frontend alone works in demo mode without the API. For free hosting
-(Vercel + Hugging Face Spaces) and GitHub-connected live deploys, see
-[docs/DEPLOY.md](docs/DEPLOY.md).
+The frontend alone works in demo mode without the API. For free hosting and
+GitHub-connected live deploys, see [docs/DEPLOY.md](docs/DEPLOY.md); for the
+security posture, [docs/SECURITY.md](docs/SECURITY.md).
+
+When a live API is configured, the frontend shows its status (`live API` /
+`live API · asleep`) and wakes a sleeping free-tier backend on demand — with
+no background polling, so it won't exhaust the host's free hours.
 
 ## Install
 

@@ -160,7 +160,7 @@ directly. A Space is just git.
 ### C. API on a free 512 MB host — ONNX image (Render / Koyeb / Fly)
 
 The API ships a **torch-free ONNX image** ([`Dockerfile.onnx`](../Dockerfile.onnx),
-~400 MB, bundled `models/yolov8n.onnx`, ~300–400 MB RAM) that fits a free
+bundled `models/yolov8n.onnx`, ~300–400 MB RAM at runtime) that fits a free
 512 MB instance. The same image works on Render, Koyeb or Fly.
 
 **Render (recommended — free, no credit card):**
@@ -174,8 +174,13 @@ The API ships a **torch-free ONNX image** ([`Dockerfile.onnx`](../Dockerfile.onn
 5. Environment variable: `ROOM2MOVE_CORS_ORIGINS = https://sreehariah.com`.
 6. Create. You get a URL like `https://<name>.onrender.com`.
 
-> Free Render services sleep after ~15 min idle; the first request then wakes
-> it (a few seconds — the ONNX image loads fast). Fine for a demo.
+> **Free Render services sleep after ~15 min idle.** The frontend is built
+> for this: it does a **single** health check on load (no keep-alive polling —
+> that would hold the instance awake and burn the monthly free hours), shows a
+> `live API · asleep` badge with a **Wake server** button, and when you upload
+> a photo it waits up to ~1 min for the cold start. So the free tier isn't
+> exhausted by the demo just sitting open. See
+> [SECURITY.md](SECURITY.md) for the frontend hardening that ships with it.
 
 Then point the frontend at it — GitHub repo → Settings → Secrets and
 variables → Actions → **Variables**:

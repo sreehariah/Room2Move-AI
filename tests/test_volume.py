@@ -53,3 +53,17 @@ def test_invalid_strategy():
 
     with pytest.raises(ValueError):
         VolumeModel(strategy="magic")
+
+
+def test_catalog_honours_env_path(tmp_path, monkeypatch):
+    # Regression: installed/container layout resolves the catalog via env.
+    import shutil
+    from pathlib import Path
+    from room2move.volume import catalog as cat_mod
+
+    src = Path("configs/furniture_catalog.yaml")
+    dst = tmp_path / "furniture_catalog.yaml"
+    shutil.copy(src, dst)
+    monkeypatch.setenv("ROOM2MOVE_CATALOG", str(dst))
+    c = cat_mod.FurnitureCatalog.load()
+    assert c.get("couch").volume_m3 == 1.5

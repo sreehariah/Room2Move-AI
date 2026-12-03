@@ -3,11 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import BoxOverlay from "@/components/BoxOverlay";
 import InventoryPanel from "@/components/InventoryPanel";
-import { analyzeImage, apiHealthy } from "@/lib/api";
+import {
+  analyzeImage,
+  apiHealthy,
+  wakeApi,
+  validateFile,
+  IS_REMOTE_CONFIGURED,
+} from "@/lib/api";
 import { demoAnalyze, DEMO_IMAGE } from "@/lib/demo";
 import type { Inventory } from "@/lib/types";
 
 type Status = "idle" | "loading" | "done" | "error";
+// Remote API reachability. Only meaningful when IS_REMOTE_CONFIGURED.
+type ApiState = "checking" | "online" | "offline";
 
 export default function Home() {
   const [src, setSrc] = useState<string | null>(null);
@@ -15,13 +23,26 @@ export default function Home() {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState<number | null>(null);
-  const [live, setLive] = useState<boolean | null>(null);
+  const [apiState, setApiState] = useState<ApiState>(
+    IS_REMOTE_CONFIGURED ? "checking" : "offline",
+  );
+  const [waking, setWaking] = useState(false);
+  const [wakeMsg, setWakeMsg] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  // One health check on load. Deliberately no interval/keep-alive: a free
+  // Render instance should be allowed to sleep so its monthly hours last.
   useEffect(() => {
-    apiHealthy().then(setLive);
+    if (!IS_REMOTE_CONFIGURED) return;
+    let alive = true;
+    apiHealthy().then((ok) => alive && setApiState(ok ? "online" : "offline"));
+    return () => {
+      alive = false;
+    };
   }, []);
+
+  const live = IS_REMOTE_CONFIGURED && apiState === "online";
 
   const runDemo = useCallback(async () => {
     setError(null);
@@ -33,33 +54,50 @@ export default function Home() {
     setStatus("done");
   }, []);
 
+  const wake = useCallback(async () => {
+    setWaking(true);
+    setWakeMsg("Waking the server…");
+    const ok = await wakeApi((n, max) =>
+      setWakeMsg(`Waking the server… (${n}/${max}, up to ~1 min on first use)`),
+    );
+    setWaking(false);
+    setWakeMsg(null);
+    setApiState(ok ? "online" : "offline");
+    if (!ok) setError("The server didn't wake in time. Try again in a moment.");
+  }, []);
+
   const handleFile = useCallback(
     async (file: File) => {
-      if (!file.type.startsWith("image/")) {
-        setError("Please choose an image file.");
+      const invalid = validateFile(file);
+      if (invalid) {
+        setError(invalid);
         return;
       }
       setError(null);
       setSrc(URL.createObjectURL(file));
       setInventory(null);
 
-      if (!live) {
+      if (!IS_REMOTE_CONFIGURED) {
         setStatus("error");
         setError(
-          "The analysis API isn’t running. Start it with `uvicorn room2move.api.main:app` — or try the demo below.",
+          "No live API is configured for this site. Use “Try a sample room” to see the demo.",
         );
         return;
       }
+
       setStatus("loading");
       try {
-        setInventory(await analyzeImage(file));
+        const inv = await analyzeImage(file);
+        setInventory(inv);
+        setApiState("online");
         setStatus("done");
       } catch (e) {
+        setApiState("offline");
         setStatus("error");
         setError(e instanceof Error ? e.message : "Analysis failed.");
       }
     },
-    [live],
+    [],
   );
 
   const onDrop = useCallback(
@@ -79,35 +117,55 @@ export default function Home() {
     setError(null);
   };
 
+  // --- status pill ---
+  const pill = !IS_REMOTE_CONFIGURED
+    ? { cls: "amber", dot: "bg-amber-400", text: "demo mode" }
+    : apiState === "checking"
+      ? { cls: "slate", dot: "bg-slate-400", text: "connecting…" }
+      : apiState === "online"
+        ? { cls: "emerald", dot: "bg-emerald-400", text: "live API" }
+        : { cls: "amber", dot: "bg-amber-400", text: "live API · asleep" };
+
+  const pillClasses: Record<string, string> = {
+    emerald: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
+    amber: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+    slate: "border-slate-400/30 bg-slate-400/10 text-slate-300",
+  };
+
   return (
     <main className="mx-auto max-w-6xl px-6 py-10 sm:py-16">
-      {/* Header */}
       <header className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-500 text-lg font-black">
-              R2
-            </span>
-            <span className="text-lg font-semibold tracking-tight">
-              Room2Move<span className="text-brand-400">·AI</span>
-            </span>
-          </div>
+        <div className="flex items-center gap-2">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-500 text-lg font-black">
+            R2
+          </span>
+          <span className="text-lg font-semibold tracking-tight">
+            Room2Move<span className="text-brand-400">·AI</span>
+          </span>
         </div>
-        <span
-          className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${
-            live
-              ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
-              : "border-amber-400/30 bg-amber-400/10 text-amber-300"
-          }`}
-        >
+        <div className="flex items-center gap-2">
           <span
-            className={`h-2 w-2 rounded-full ${live ? "bg-emerald-400" : "bg-amber-400"}`}
-          />
-          {live === null ? "connecting…" : live ? "API connected" : "demo mode"}
-        </span>
+            className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${pillClasses[pill.cls]}`}
+          >
+            <span className={`h-2 w-2 rounded-full ${pill.dot}`} />
+            {pill.text}
+          </span>
+          {IS_REMOTE_CONFIGURED && apiState === "offline" && (
+            <button
+              onClick={wake}
+              disabled={waking}
+              className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium transition-colors hover:bg-white/10 disabled:opacity-50"
+            >
+              {waking ? "waking…" : "Wake server"}
+            </button>
+          )}
+        </div>
       </header>
 
-      {/* Hero */}
+      {wakeMsg && (
+        <p className="mt-4 text-sm text-amber-300">{wakeMsg}</p>
+      )}
+
       <section className="mt-10 max-w-2xl animate-fade-up">
         <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
           A moving quote from a single{" "}
@@ -123,7 +181,6 @@ export default function Home() {
         </p>
       </section>
 
-      {/* Workspace */}
       <section className="mt-10">
         {!src ? (
           <div
@@ -147,7 +204,10 @@ export default function Home() {
               Drag a room photo here, or{" "}
               <span className="text-brand-400">browse</span>
             </p>
-            <p className="mt-1 text-sm text-slate-500">JPG or PNG, up to 25 MB</p>
+            <p className="mt-1 text-sm text-slate-500">
+              JPG, PNG or WebP, up to 10 MB
+            </p>
+            {error && <p className="mt-3 text-sm text-amber-300">{error}</p>}
             <button
               type="button"
               onClick={(e) => {
@@ -161,7 +221,7 @@ export default function Home() {
             <input
               ref={fileInput}
               type="file"
-              accept="image/*"
+              accept="image/png,image/jpeg,image/webp"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
@@ -171,7 +231,6 @@ export default function Home() {
           </div>
         ) : (
           <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-            {/* Image + boxes */}
             <div className="rounded-3xl border border-white/10 bg-white/[0.02] p-3">
               <div className="relative">
                 {inventory ? (
@@ -192,6 +251,12 @@ export default function Home() {
                       <span className="text-sm text-slate-300">
                         Detecting items…
                       </span>
+                      {IS_REMOTE_CONFIGURED && apiState !== "online" && (
+                        <span className="max-w-xs text-center text-xs text-slate-500">
+                          First request can take ~1 min while the free server
+                          wakes up.
+                        </span>
+                      )}
                     </div>
                   </div>
                 )}
@@ -211,7 +276,6 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Panel */}
             <div className="rounded-3xl border border-white/10 bg-white/[0.02] p-5">
               {inventory ? (
                 <InventoryPanel
