@@ -3,8 +3,9 @@
 # Push the Room2Move API to a Hugging Face Docker Space.
 #
 # Prerequisites (one time):
-#   pip install huggingface_hub
-#   huggingface-cli login          # or export HF_TOKEN=hf_xxx
+#   pip install -U huggingface_hub
+#   hf auth login                  # paste a Write token; or export HF_TOKEN=hf_xxx
+#   # (older huggingface_hub used `huggingface-cli login`)
 #   # Create the Space at https://huggingface.co/new-space (SDK: Docker)
 #
 # Usage:

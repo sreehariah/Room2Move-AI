@@ -122,7 +122,8 @@ with `sdk: docker` + `app_port: 8000`):
 
 ```bash
 pip install -U huggingface_hub
-huggingface-cli login            # paste the Write token when prompted
+hf auth login                    # paste the Write token when prompted
+# (older huggingface_hub versions: `huggingface-cli login`)
 scripts/deploy-hf-space.sh <your-hf-user>/<space-name>
 ```
 
