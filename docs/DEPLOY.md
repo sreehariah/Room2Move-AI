@@ -49,17 +49,26 @@ on:
 1. Push the repo to GitHub.
 2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 3. Push to `main` (or run the workflow manually). It builds a static export
-   of `web/` and publishes it to
-   `https://<user>.github.io/<repo>/`.
+   of `web/` and publishes it to `https://<user>.github.io/<repo>/`.
 
 The workflow derives the Pages sub-path from the repo name automatically, so
 assets and the demo image resolve correctly.
 
+**Custom domain:** a project site is served under the account's domain at the
+repo path. For this account (user site on `sreehariah.com`) the live demo is:
+
+```
+https://sreehariah.com/Room2Move-AI/
+```
+
+The sub-path is still `/Room2Move-AI`, so no config change is needed.
+
 **Optional — make it call a live API:** add a repository *variable*
 (Settings → Secrets and variables → Actions → **Variables**)
 `NEXT_PUBLIC_API_BASE = https://<your-space>.hf.space`, then re-run the
-workflow. Also set `ROOM2MOVE_CORS_ORIGINS` on the API to your
-`github.io` origin. Without this, the site stays in demo mode.
+workflow. Also set `ROOM2MOVE_CORS_ORIGINS` on the API to the **origin the
+browser sees** — with a custom domain that is `https://sreehariah.com` (not
+the `github.io` URL). Without this, the site stays in demo mode.
 
 > Pages is the quickest GitHub-only route to a live, clickable demo. For live
 > analysis you still host the API on a Space (below). Vercel is an
