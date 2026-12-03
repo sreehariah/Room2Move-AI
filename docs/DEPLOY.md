@@ -104,29 +104,52 @@ hosts them separately:
 Spaces are git repos that build your `Dockerfile` and give you a public
 `https://<user>-<space>.hf.space` URL, free on CPU.
 
-1. Create a Space: [huggingface.co/new-space](https://huggingface.co/new-space)
-   → **SDK: Docker** → **Blank**.
-2. The Space needs the backend `Dockerfile` at its root, so push the backend
-   there. Simplest: in the Space repo add a tiny top `README.md` with this
-   metadata header, then copy in the backend files (`Dockerfile`,
-   `pyproject.toml`, `src/`, `configs/`):
+**The Space must be a _Docker_ Space, not Static.** A Static Space only serves
+`index.html` and cannot run the API. If you created a Static one, pushing the
+backend with the Docker README (below) converts it; if that doesn't take,
+delete it and create a new Space choosing **SDK: Docker**.
 
-   ```yaml
-   ---
-   title: Room2Move API
-   sdk: docker
-   app_port: 8000
-   ---
-   ```
+**Generate a write token first:**
 
-   `app_port: 8000` tells Spaces to route to the port our container exposes.
-3. Push. The Space builds the image and starts the API. Test:
-   `https://<your-space>.hf.space/docs`.
-4. Allow the Vercel frontend to call it — set this env var on the Space
-   (Settings → Variables):
-   `ROOM2MOVE_CORS_ORIGINS = https://<your-app>.vercel.app`
-5. Put that same Space URL into Vercel's `NEXT_PUBLIC_API_BASE` and redeploy
-   the frontend.
+1. Go to **<https://huggingface.co/settings/tokens>**.
+2. **Create new token** → Type **Write** (or Fine-grained with write access to
+   your Spaces) → name it (e.g. `room2move-deploy`) → **Create** → copy it.
+   You only see it once; keep it secret.
+
+**Deploy with the helper script** (converts/creates the Space and pushes the
+backend — `Dockerfile`, `pyproject.toml`, `src/`, `configs/`, and a README
+with `sdk: docker` + `app_port: 8000`):
+
+```bash
+pip install -U huggingface_hub
+huggingface-cli login            # paste the Write token when prompted
+scripts/deploy-hf-space.sh <your-hf-user>/<space-name>
+```
+
+For this account:
+
+```bash
+scripts/deploy-hf-space.sh sreehariah1/Room2Move-AI
+# API live at:  https://sreehariah1-room2move-ai.hf.space
+# docs:         https://sreehariah1-room2move-ai.hf.space/docs
+```
+
+The first build is a few GB (torch) and takes several minutes; watch the
+**Logs** tab on the Space. Then allow the frontend to call it — Space
+**Settings → Variables**:
+
+```
+ROOM2MOVE_CORS_ORIGINS = https://sreehariah.com
+```
+
+Finally point the frontend at the Space (GitHub repo → Settings → Secrets and
+variables → Actions → **Variables**):
+
+```
+NEXT_PUBLIC_API_BASE = https://sreehariah1-room2move-ai.hf.space
+```
+
+and re-run the **Pages** (or Vercel) build so the URL is baked in.
 
 **Keeping the Space in sync with GitHub:** add a GitHub Action that pushes to
 the Space on every commit (Hugging Face documents the
