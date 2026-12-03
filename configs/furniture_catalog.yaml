@@ -1,0 +1,35 @@
+# Moving-inventory catalogue.
+#
+# Each entry keys off a detector class label and gives:
+#   volume_m3        typical *packed* volume for moving/storage quoting
+#   needs_disassembly whether the item usually comes apart to move
+#   reference_width_m typical real-world width (m) of the widest face,
+#                     used to scale volume from apparent size when a
+#                     reference object is available (see volume/estimate.py)
+#
+# Labels match COCO names so a pretrained YOLO works out of the box; add
+# your own classes here after fine-tuning.
+
+defaults:
+  volume_m3: 0.2
+  needs_disassembly: false
+  reference_width_m: 0.5
+
+classes:
+  couch:            { volume_m3: 1.5,  needs_disassembly: false, reference_width_m: 2.0 }
+  bed:              { volume_m3: 2.0,  needs_disassembly: true,  reference_width_m: 1.6 }
+  "dining table":   { volume_m3: 0.8,  needs_disassembly: true,  reference_width_m: 1.5 }
+  chair:            { volume_m3: 0.3,  needs_disassembly: false, reference_width_m: 0.5 }
+  bench:            { volume_m3: 0.6,  needs_disassembly: false, reference_width_m: 1.2 }
+  tv:               { volume_m3: 0.15, needs_disassembly: false, reference_width_m: 1.1 }
+  refrigerator:     { volume_m3: 0.8,  needs_disassembly: false, reference_width_m: 0.7 }
+  oven:             { volume_m3: 0.3,  needs_disassembly: false, reference_width_m: 0.6 }
+  microwave:        { volume_m3: 0.05, needs_disassembly: false, reference_width_m: 0.5 }
+  sink:             { volume_m3: 0.2,  needs_disassembly: false, reference_width_m: 0.6 }
+  toilet:           { volume_m3: 0.2,  needs_disassembly: false, reference_width_m: 0.4 }
+  "potted plant":   { volume_m3: 0.1,  needs_disassembly: false, reference_width_m: 0.4 }
+  suitcase:         { volume_m3: 0.1,  needs_disassembly: false, reference_width_m: 0.5 }
+  backpack:         { volume_m3: 0.03, needs_disassembly: false, reference_width_m: 0.35 }
+  book:             { volume_m3: 0.002, needs_disassembly: false, reference_width_m: 0.2 }
+  vase:             { volume_m3: 0.01, needs_disassembly: false, reference_width_m: 0.2 }
+  clock:            { volume_m3: 0.01, needs_disassembly: false, reference_width_m: 0.3 }

@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "room2move"
+version = "0.1.0"
+description = "Turn room photos/videos into a moving inventory with volume (m3) and disassembly estimates."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.24",
+    "opencv-python-headless>=4.8",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+# Detection extras are heavy (torch); kept separate so the volume model,
+# preprocessing and tests install and run without them.
+detection = [
+    "ultralytics>=8.1",
+    "torch>=2.1",
+]
+api = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "python-multipart>=0.0.9",
+]
+dev = [
+    "pytest>=8.0",
+    "httpx>=0.27",            # FastAPI TestClient
+    "fastapi>=0.110",
+    "python-multipart>=0.0.9",
+]
+full = [
+    "room2move[detection]",
+    "room2move[api]",
+    "room2move[dev]",
+]
+
+[project.scripts]
+room2move = "room2move.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+room2move = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

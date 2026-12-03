@@ -1,0 +1,43 @@
+# One command to run the whole stack locally:
+#
+#   docker compose up --build
+#
+# Then open http://localhost:3000 (frontend) — it calls the API at
+# http://localhost:8000. The API's Swagger UI is at http://localhost:8000/docs.
+#
+# Note: the `api` image installs torch + ultralytics, so the first build is
+# large (a few GB) and downloads YOLO weights on first request. The frontend
+# alone works in demo mode without the API.
+
+services:
+  api:
+    build: .
+    image: room2move-api
+    ports:
+      - "8000:8000"
+    environment:
+      ROOM2MOVE_CORS_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
+      ROOM2MOVE_WEIGHTS: "yolov8n.pt"
+    # Persist downloaded weights between runs.
+    volumes:
+      - yolo-weights:/tmp/Ultralytics
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  web:
+    build:
+      context: ./web
+      args:
+        # Browser-reachable API URL (the browser runs on your host).
+        NEXT_PUBLIC_API_BASE: "http://localhost:8000"
+    image: room2move-web
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  yolo-weights:

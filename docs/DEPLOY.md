@@ -1,0 +1,152 @@
+# Running & deploying Room2Move-AI
+
+Two parts to run: the **API** (FastAPI + YOLO, Python) and the **web** app
+(Next.js). This guide covers running both in Docker locally, then hosting
+them free and connecting GitHub for live deploys.
+
+---
+
+## Run locally with Docker (one command)
+
+```bash
+docker compose up --build
+```
+
+- Frontend → **http://localhost:3000**
+- API docs → **http://localhost:8000/docs**
+
+The frontend calls the API at `http://localhost:8000` (set via the
+`NEXT_PUBLIC_API_BASE` build arg in [`docker-compose.yml`](../docker-compose.yml)).
+
+**Heads up on the API image:** it installs `torch` + `ultralytics`, so the
+first build pulls a few GB and the first `/inventory` request downloads YOLO
+weights (cached in the `yolo-weights` volume afterwards). The frontend alone
+works in **demo mode** with no API.
+
+Stop with `Ctrl-C`, or `docker compose down` (add `-v` to drop the weights
+volume).
+
+### Run a single service
+
+```bash
+docker compose up --build web     # frontend only (demo mode)
+docker compose up --build api     # API only; test with curl / Swagger
+```
+
+---
+
+## Deploy on GitHub (Pages)
+
+GitHub can host the **frontend** for free via GitHub Pages — but **not** the
+Python/YOLO API (Pages serves static files only; Actions can't run a
+long-lived server). The published site runs in **demo mode**, and can call a
+live API hosted elsewhere if you give it a URL.
+
+A workflow is already included at
+[`.github/workflows/pages.yml`](../.github/workflows/pages.yml). To turn it
+on:
+
+1. Push the repo to GitHub.
+2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
+3. Push to `main` (or run the workflow manually). It builds a static export
+   of `web/` and publishes it to
+   `https://<user>.github.io/<repo>/`.
+
+The workflow derives the Pages sub-path from the repo name automatically, so
+assets and the demo image resolve correctly.
+
+**Optional — make it call a live API:** add a repository *variable*
+(Settings → Secrets and variables → Actions → **Variables**)
+`NEXT_PUBLIC_API_BASE = https://<your-space>.hf.space`, then re-run the
+workflow. Also set `ROOM2MOVE_CORS_ORIGINS` on the API to your
+`github.io` origin. Without this, the site stays in demo mode.
+
+> Pages is the quickest GitHub-only route to a live, clickable demo. For live
+> analysis you still host the API on a Space (below). Vercel is an
+> alternative to Pages for the frontend with simpler env-var handling.
+
+## Free hosting
+
+The two pieces have very different needs, so the cheapest reliable setup
+hosts them separately:
+
+| Piece | Best free host | Why |
+|-------|----------------|-----|
+| **Web (Next.js)** | **Vercel** | Native Next.js, GitHub auto-deploy, generous free tier. |
+| **API (torch + YOLO)** | **Hugging Face Spaces (Docker)** | Free CPU tier has ~16 GB RAM — enough for torch; most other free tiers (512 MB) OOM. |
+
+> **Lowest-friction option:** deploy only the **frontend to Vercel** and
+> leave it in demo mode. It's a complete, clickable showcase with zero
+> backend. Add the API later when you want live analysis.
+
+### A. Frontend on Vercel (GitHub-connected)
+
+1. Push this repo to GitHub.
+2. On [vercel.com](https://vercel.com) → **Add New → Project** → import the
+   repo.
+3. Set **Root Directory** to `web`. Vercel auto-detects Next.js.
+4. Add an environment variable (once the API is deployed):
+   `NEXT_PUBLIC_API_BASE = https://<your-space>.hf.space`
+   Leave it unset to ship demo mode.
+5. **Deploy.** Every push to `main` now redeploys automatically.
+
+### B. API on Hugging Face Spaces (Docker)
+
+Spaces are git repos that build your `Dockerfile` and give you a public
+`https://<user>-<space>.hf.space` URL, free on CPU.
+
+1. Create a Space: [huggingface.co/new-space](https://huggingface.co/new-space)
+   → **SDK: Docker** → **Blank**.
+2. The Space needs the backend `Dockerfile` at its root, so push the backend
+   there. Simplest: in the Space repo add a tiny top `README.md` with this
+   metadata header, then copy in the backend files (`Dockerfile`,
+   `pyproject.toml`, `src/`, `configs/`):
+
+   ```yaml
+   ---
+   title: Room2Move API
+   sdk: docker
+   app_port: 8000
+   ---
+   ```
+
+   `app_port: 8000` tells Spaces to route to the port our container exposes.
+3. Push. The Space builds the image and starts the API. Test:
+   `https://<your-space>.hf.space/docs`.
+4. Allow the Vercel frontend to call it — set this env var on the Space
+   (Settings → Variables):
+   `ROOM2MOVE_CORS_ORIGINS = https://<your-app>.vercel.app`
+5. Put that same Space URL into Vercel's `NEXT_PUBLIC_API_BASE` and redeploy
+   the frontend.
+
+**Keeping the Space in sync with GitHub:** add a GitHub Action that pushes to
+the Space on every commit (Hugging Face documents the
+`git push` + `HF_TOKEN` secret pattern), or develop in the Space repo
+directly. A Space is just git.
+
+### Other hosts (trade-offs)
+
+- **Render** — clean GitHub integration and a `render.yaml` blueprint, but the
+  free web service is 512 MB RAM; the torch API will likely OOM. Fine for the
+  **frontend** (as a Node service) or an API that drops torch.
+- **Railway / Fly.io** — both run the Docker stack well and connect to GitHub,
+  but their free allowances are trial credits / require a card, not an
+  always-free tier.
+
+---
+
+## Deploying without Docker
+
+- **API:** any Python host — `pip install ".[full]"` then
+  `uvicorn room2move.api.main:app --host 0.0.0.0 --port $PORT`.
+- **Web:** `cd web && npm ci && npm run build && npm start`.
+
+## Environment variables
+
+| Service | Variable | Purpose |
+|---------|----------|---------|
+| API | `PORT` | Port to listen on (default 8000; set by most hosts). |
+| API | `ROOM2MOVE_CORS_ORIGINS` | Comma-separated allowed origins (your frontend URL). |
+| API | `ROOM2MOVE_WEIGHTS` | Path to YOLO weights (default `yolov8n.pt`). |
+| API | `ROOM2MOVE_STRATEGY` | `catalog` (default) or `scaled`. |
+| Web | `NEXT_PUBLIC_API_BASE` | API base URL, inlined at **build** time. |

@@ -1,0 +1,21 @@
+# Ultralytics YOLO dataset config for fine-tuning on room images.
+# Point these paths at your labelled data (YOLO txt format) and list the
+# classes you label. Keep names consistent with configs/furniture_catalog.yaml
+# so the volume model can look each class up.
+
+path: ../data/rooms        # dataset root (relative to this file or absolute)
+train: images/train
+val: images/val
+test: images/test          # optional
+
+names:
+  0: couch
+  1: bed
+  2: dining table
+  3: chair
+  4: tv
+  5: refrigerator
+  6: oven
+  7: microwave
+  8: potted plant
+  9: suitcase
